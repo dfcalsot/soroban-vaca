@@ -33,7 +33,11 @@ export function Aportar({ direccion, enviando, onAportar, balanceUsdc, cerrada }
         hasta la fecha limite.
       </p>
       <div className="flex gap-2">
+        <label htmlFor="monto-aporte" className="sr-only">
+          Monto a aportar en USDC de Testnet
+        </label>
         <input
+          id="monto-aporte"
           type="number"
           min="1"
           step="1"
