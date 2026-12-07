@@ -6,12 +6,21 @@ interface Props {
   enviando: boolean;
   onAportar: (montoUsdc: number) => Promise<void>;
   balanceUsdc: bigint | null;
+  cerrada: boolean;
 }
 
-export function Aportar({ direccion, enviando, onAportar, balanceUsdc }: Props) {
+export function Aportar({ direccion, enviando, onAportar, balanceUsdc, cerrada }: Props) {
   const [monto, setMonto] = useState("10");
 
   const montoValido = Number(monto) > 0 && !Number.isNaN(Number(monto));
+
+  if (cerrada) {
+    return (
+      <section className="rounded-2xl border border-[#233021]/15 bg-[#eef2e2] p-6 text-sm text-[#233021]/60">
+        Esta vaca ya cerró — ya no se pueden recibir más aportes.
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-[#233021]/15 bg-[#eef2e2] p-6">

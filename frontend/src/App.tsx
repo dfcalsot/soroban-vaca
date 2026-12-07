@@ -110,7 +110,7 @@ export default function App() {
   }
 
   async function aportar(montoUsdc: number) {
-    if (!direccion) return;
+    if (!direccion || estado?.cerrada) return;
     setEnviando(true);
     setMensaje(null);
     try {
@@ -217,6 +217,7 @@ export default function App() {
         enviando={enviando}
         onAportar={aportar}
         balanceUsdc={balanceUsdc}
+        cerrada={Boolean(estado?.cerrada)}
       />
 
       <div className="flex gap-3">
