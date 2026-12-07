@@ -5,7 +5,7 @@ import { Transparencia } from "./components/Transparencia";
 import { Client as VacaClient, type Beneficiario, type EstadoVaca } from "./lib/contract-client";
 import { Client as TokenClient } from "./lib/token-client";
 import { CONTRATOS, RED } from "./lib/config";
-import { aStroops } from "./lib/format";
+import { aStroops, formatearMontoUsdc } from "./lib/format";
 import { conectarFreighter, direccionActual, firmarConFreighter } from "./lib/wallet";
 import { ledgerActual } from "./lib/rpc";
 
@@ -31,6 +31,16 @@ function clienteUsdc(direccion: string) {
   });
 }
 
+function clienteReconocimiento(direccion: string) {
+  return new TokenClient({
+    contractId: CONTRATOS.reconocimiento,
+    networkPassphrase: RED.networkPassphrase,
+    rpcUrl: RED.rpcUrl,
+    publicKey: direccion,
+    signTransaction: (xdr: string) => firmarConFreighter(xdr, direccion).then((signedTxXdr) => ({ signedTxXdr })),
+  });
+}
+
 export default function App() {
   const [direccion, setDireccion] = useState<string | null>(null);
   const [conectando, setConectando] = useState(false);
@@ -39,6 +49,24 @@ export default function App() {
   const [aportes, setAportes] = useState<{ direccion: string; monto: bigint }[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [balanceReconocimiento, setBalanceReconocimiento] = useState<bigint | null>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!direccion) {
+      setBalanceReconocimiento(null);
+      return;
+    }
+    clienteReconocimiento(direccion)
+      .balance({ id: direccion })
+      .then((tx) => setBalanceReconocimiento(BigInt(tx.result)))
+      .catch(() => setBalanceReconocimiento(null));
+  }, [direccion, estado]);
 
   const cargarEstado = useCallback(async () => {
     const vaca = clienteVaca(LECTOR_PUBLICO);
@@ -141,7 +169,7 @@ export default function App() {
 
   const puedeReclamar = Boolean(estado?.cerrada && !estado.exito && direccion);
   const puedeLiquidar = Boolean(
-    estado && !estado.cerrada && Number(estado.fecha_limite) * 1000 <= Date.now() && direccion,
+    estado && !estado.cerrada && Number(estado.fecha_limite) * 1000 <= ahora && direccion,
   );
 
   return (
@@ -155,7 +183,14 @@ export default function App() {
             Crowdfunding transparente en Soroban — Pura Vida Bootcamp, Campamento 4
           </p>
         </div>
-        <ConectarWallet direccion={direccion} cargando={conectando} onConectar={conectar} />
+        <div className="flex items-center gap-2">
+          {direccion && balanceReconocimiento !== null && balanceReconocimiento > 0n && (
+            <span className="rounded-full bg-[#c77b2e]/15 px-3 py-2 font-[family-name:var(--font-dato)] text-xs text-[#8a5a3b]">
+              {formatearMontoUsdc(balanceReconocimiento)} $VACA
+            </span>
+          )}
+          <ConectarWallet direccion={direccion} cargando={conectando} onConectar={conectar} />
+        </div>
       </header>
 
       {mensaje && (
