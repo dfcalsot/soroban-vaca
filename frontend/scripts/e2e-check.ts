@@ -5,10 +5,10 @@
 //
 // Uso: APORTANTE_SECRET=S... npx tsx scripts/e2e-check.ts
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { Client as VacaClient } from "../src/lib/contract-client";
-import { Client as TokenClient } from "../src/lib/token-client";
-import { CONTRATOS, RED } from "../src/lib/config";
-import { ledgerActual } from "../src/lib/rpc";
+import { Client as VacaClient } from "../src/lib/contract-client.js";
+import { Client as TokenClient } from "../src/lib/token-client.js";
+import { CONTRATOS, RED } from "../src/lib/config.js";
+import { ledgerActual } from "../src/lib/rpc.js";
 
 async function main() {
   const secret = process.env.APORTANTE_SECRET;
