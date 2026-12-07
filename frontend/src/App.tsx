@@ -51,6 +51,7 @@ export default function App() {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
   const [balanceReconocimiento, setBalanceReconocimiento] = useState<bigint | null>(null);
+  const [balanceUsdc, setBalanceUsdc] = useState<bigint | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setAhora(Date.now()), 30_000);
@@ -60,12 +61,17 @@ export default function App() {
   useEffect(() => {
     if (!direccion) {
       setBalanceReconocimiento(null);
+      setBalanceUsdc(null);
       return;
     }
     clienteReconocimiento(direccion)
       .balance({ id: direccion })
       .then((tx) => setBalanceReconocimiento(BigInt(tx.result)))
       .catch(() => setBalanceReconocimiento(null));
+    clienteUsdc(direccion)
+      .balance({ id: direccion })
+      .then((tx) => setBalanceUsdc(BigInt(tx.result)))
+      .catch(() => setBalanceUsdc(null));
   }, [direccion, estado]);
 
   const cargarEstado = useCallback(async () => {
@@ -193,13 +199,25 @@ export default function App() {
         </div>
       </header>
 
+      <p className="rounded-2xl border border-[#233021]/15 bg-[#eef2e2] p-4 text-sm text-[#233021]/80">
+        "Hacer una vaca" es juntar plata en grupo para una meta común. Acá la plata
+        queda guardada en un contrato de Stellar en vez de en la mano de alguien: nadie
+        puede gastarla antes de la fecha límite, y si no se junta lo necesario cada
+        quien recupera exactamente lo que puso.
+      </p>
+
       {mensaje && (
         <p className="rounded-lg bg-[#233021]/5 p-3 text-sm">{mensaje}</p>
       )}
 
       <Transparencia estado={estado} beneficiarios={beneficiarios} aportes={aportes} />
 
-      <Aportar direccion={direccion} enviando={enviando} onAportar={aportar} />
+      <Aportar
+        direccion={direccion}
+        enviando={enviando}
+        onAportar={aportar}
+        balanceUsdc={balanceUsdc}
+      />
 
       <div className="flex gap-3">
         {puedeReclamar && (

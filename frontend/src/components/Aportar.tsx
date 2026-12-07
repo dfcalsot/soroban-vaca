@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { aStroops } from "../lib/format";
+import { aStroops, formatearMontoUsdc } from "../lib/format";
 
 interface Props {
   direccion: string | null;
   enviando: boolean;
   onAportar: (montoUsdc: number) => Promise<void>;
+  balanceUsdc: bigint | null;
 }
 
-export function Aportar({ direccion, enviando, onAportar }: Props) {
+export function Aportar({ direccion, enviando, onAportar, balanceUsdc }: Props) {
   const [monto, setMonto] = useState("10");
 
   const montoValido = Number(monto) > 0 && !Number.isNaN(Number(monto));
@@ -42,6 +43,11 @@ export function Aportar({ direccion, enviando, onAportar }: Props) {
       </button>
       {!direccion && (
         <p className="text-xs text-[#b3412c]">Conecta tu wallet primero.</p>
+      )}
+      {direccion && balanceUsdc !== null && (
+        <p className="text-xs text-[#233021]/60">
+          Tenes {formatearMontoUsdc(balanceUsdc)} USDC de Testnet disponibles.
+        </p>
       )}
       <p className="text-xs text-[#233021]/50">
         Monto en unidades enteras de USDC ({aStroops(Number(monto) || 0).toString()} stroops).
