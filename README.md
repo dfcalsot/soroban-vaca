@@ -1,8 +1,14 @@
 # La Vaca
 
+[![Tests del contrato](https://github.com/dfcalsot/soroban-vaca/actions/workflows/contract-tests.yml/badge.svg)](https://github.com/dfcalsot/soroban-vaca/actions/workflows/contract-tests.yml)
+[![Deploy frontend a GitHub Pages](https://github.com/dfcalsot/soroban-vaca/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/dfcalsot/soroban-vaca/actions/workflows/deploy-pages.yml)
+
 Pura Vida Bootcamp (Oppia Climb) — Campamento 4, "Tu idea, con dinero adentro".
 Contrato en Soroban (Stellar) que digitaliza "hacer una vaca": la práctica
 tica de juntar plata en grupo para una meta común.
+
+**Demo en vivo:** https://dfcalsot.github.io/soroban-vaca/ (necesita
+[Freighter](https://www.freighter.app/) configurada en Testnet para aportar).
 
 ## El problema
 
