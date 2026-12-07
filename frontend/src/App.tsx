@@ -8,6 +8,7 @@ import { CONTRATOS, RED } from "./lib/config";
 import { aStroops, formatearMontoUsdc } from "./lib/format";
 import { conectarFreighter, direccionActual, firmarConFreighter } from "./lib/wallet";
 import { ledgerActual } from "./lib/rpc";
+import { puedeLiquidar as puedeLiquidarAhora, puedeReclamarReembolso } from "./lib/estado-vaca";
 
 const LECTOR_PUBLICO = "GARMPANIAGS6MVVBQI6KUPQFDSYK2FVMDRYWS47N4FJBABZ7PRUH56CH";
 
@@ -173,10 +174,8 @@ export default function App() {
     }
   }
 
-  const puedeReclamar = Boolean(estado?.cerrada && !estado.exito && direccion);
-  const puedeLiquidar = Boolean(
-    estado && !estado.cerrada && Number(estado.fecha_limite) * 1000 <= ahora && direccion,
-  );
+  const puedeReclamar = puedeReclamarReembolso(estado, direccion);
+  const liquidarHabilitado = puedeLiquidarAhora(estado, direccion, ahora);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
@@ -230,7 +229,7 @@ export default function App() {
             Reclamar mi reembolso
           </button>
         )}
-        {puedeLiquidar && (
+        {liquidarHabilitado && (
           <button
             onClick={liquidar}
             disabled={enviando}
