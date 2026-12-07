@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-body: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-dato: "Space Mono", "IBM Plex Mono", monospace;
+
+  --color-pasto: #eef2e2;
+  --color-pasto-oscuro: #d7e0bf;
+  --color-tinta: #233021;
+  --color-hoja: #4f7a3f;
+  --color-cencerro: #c77b2e;
+  --color-barro: #8a5a3b;
+  --color-alerta: #b3412c;
+}
+
+body {
+  @apply bg-[#d7e0bf] text-[#233021];
+  font-family: var(--font-body);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(35, 48, 33, 0.08) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+
+@keyframes campana {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campana-suena {
+    animation: campana 0.6s ease-in-out infinite;
+    transform-origin: top center;
+  }
+}
