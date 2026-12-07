@@ -160,6 +160,116 @@ fn liquidar_antes_de_la_fecha_limite_falla() {
 
 #[test]
 #[should_panic]
+fn inicializar_con_bps_que_no_suman_10000_falla() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let beneficiario1 = Address::generate(&env);
+    let beneficiario2 = Address::generate(&env);
+    let usdc_addr = desplegar_usdc(&env, &admin);
+    let rec_addr = desplegar_rec(&env, &admin);
+    let vaca_id = env.register(Vaca, ());
+    let vaca = VacaClient::new(&env, &vaca_id);
+    token::StellarAssetClient::new(&env, &rec_addr).set_admin(&vaca_id);
+
+    let beneficiarios = Vec::from_array(
+        &env,
+        [
+            Beneficiario { direccion: beneficiario1, porcentaje_bps: 9000 },
+            Beneficiario { direccion: beneficiario2, porcentaje_bps: 500 },
+        ],
+    );
+    let fecha_limite = env.ledger().timestamp() + 3600;
+    vaca.inicializar(&admin, &usdc_addr, &rec_addr, &beneficiarios, &1000_0000000, &fecha_limite);
+}
+
+#[test]
+#[should_panic]
+fn inicializar_sin_beneficiarios_falla() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let usdc_addr = desplegar_usdc(&env, &admin);
+    let rec_addr = desplegar_rec(&env, &admin);
+    let vaca_id = env.register(Vaca, ());
+    let vaca = VacaClient::new(&env, &vaca_id);
+    token::StellarAssetClient::new(&env, &rec_addr).set_admin(&vaca_id);
+
+    let fecha_limite = env.ledger().timestamp() + 3600;
+    vaca.inicializar(
+        &admin,
+        &usdc_addr,
+        &rec_addr,
+        &Vec::new(&env),
+        &1000_0000000,
+        &fecha_limite,
+    );
+}
+
+#[test]
+#[should_panic]
+fn aportar_monto_cero_falla() {
+    let m = preparar(1000_0000000, 3600);
+    let env = &m.env;
+    let aportante = Address::generate(env);
+    m.usdc_admin.mint(&aportante, &100_0000000);
+    let vaca_addr = m.vaca.address.clone();
+    m.usdc.approve(&aportante, &vaca_addr, &100_0000000, &(env.ledger().sequence() + 100));
+    m.vaca.aportar(&aportante, &0);
+}
+
+#[test]
+#[should_panic]
+fn aportar_despues_de_la_fecha_limite_falla() {
+    let m = preparar(1000_0000000, 3600);
+    let env = &m.env;
+    let aportante = Address::generate(env);
+    m.usdc_admin.mint(&aportante, &100_0000000);
+    let vaca_addr = m.vaca.address.clone();
+    m.usdc.approve(&aportante, &vaca_addr, &100_0000000, &(env.ledger().sequence() + 100));
+    avanzar_tiempo(env, 3601);
+    m.vaca.aportar(&aportante, &100_0000000);
+}
+
+#[test]
+#[should_panic]
+fn liquidar_dos_veces_falla() {
+    let m = preparar(1000_0000000, 3600);
+    let env = &m.env;
+    avanzar_tiempo(env, 3601);
+    m.vaca.liquidar();
+    m.vaca.liquidar();
+}
+
+#[test]
+#[should_panic]
+fn reembolso_falla_si_la_vaca_tuvo_exito() {
+    let m = preparar(500_0000000, 3600);
+    let env = &m.env;
+    let aportante = Address::generate(env);
+    m.usdc_admin.mint(&aportante, &500_0000000);
+    let vaca_addr = m.vaca.address.clone();
+    m.usdc.approve(&aportante, &vaca_addr, &500_0000000, &(env.ledger().sequence() + 100));
+    m.vaca.aportar(&aportante, &500_0000000);
+    avanzar_tiempo(env, 3601);
+    m.vaca.liquidar();
+    // Hubo exito: no hay reembolso que reclamar, esto debe fallar.
+    m.vaca.reclamar_reembolso(&aportante);
+}
+
+#[test]
+#[should_panic]
+fn reembolso_falla_si_nunca_aporto() {
+    let m = preparar(1000_0000000, 3600);
+    let env = &m.env;
+    let nunca_aporto = Address::generate(env);
+    avanzar_tiempo(env, 3601);
+    m.vaca.liquidar();
+    m.vaca.reclamar_reembolso(&nunca_aporto);
+}
+
+#[test]
+#[should_panic]
 fn alguien_sin_permiso_no_puede_mover_el_aporte_de_otro() {
     // Sin mock_all_auths: nadie puede firmar por el aportante real.
     let env = Env::default();
