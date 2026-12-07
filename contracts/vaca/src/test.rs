@@ -302,3 +302,103 @@ fn alguien_sin_permiso_no_puede_mover_el_aporte_de_otro() {
     vaca.reclamar_reembolso(&aportante_real);
     let _ = atacante;
 }
+
+#[test]
+#[should_panic]
+fn inicializar_dos_veces_falla() {
+    let m = preparar(1000_0000000, 3600);
+    let env = &m.env;
+    let admin = Address::generate(env);
+    let beneficiario = Address::generate(env);
+    let usdc_addr = desplegar_usdc(env, &admin);
+    let rec_addr = desplegar_rec(env, &admin);
+    let beneficiarios = Vec::from_array(
+        env,
+        [Beneficiario { direccion: beneficiario, porcentaje_bps: 10000 }],
+    );
+    let fecha_limite = env.ledger().timestamp() + 3600;
+    m.vaca.inicializar(&admin, &usdc_addr, &rec_addr, &beneficiarios, &1000_0000000, &fecha_limite);
+}
+
+#[test]
+#[should_panic]
+fn inicializar_con_meta_cero_falla() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let beneficiario = Address::generate(&env);
+    let usdc_addr = desplegar_usdc(&env, &admin);
+    let rec_addr = desplegar_rec(&env, &admin);
+    let vaca_id = env.register(Vaca, ());
+    let vaca = VacaClient::new(&env, &vaca_id);
+    token::StellarAssetClient::new(&env, &rec_addr).set_admin(&vaca_id);
+
+    let beneficiarios = Vec::from_array(
+        &env,
+        [Beneficiario { direccion: beneficiario, porcentaje_bps: 10000 }],
+    );
+    let fecha_limite = env.ledger().timestamp() + 3600;
+    vaca.inicializar(&admin, &usdc_addr, &rec_addr, &beneficiarios, &0, &fecha_limite);
+}
+
+#[test]
+#[should_panic]
+fn inicializar_con_fecha_limite_pasada_falla() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let beneficiario = Address::generate(&env);
+    let usdc_addr = desplegar_usdc(&env, &admin);
+    let rec_addr = desplegar_rec(&env, &admin);
+    let vaca_id = env.register(Vaca, ());
+    let vaca = VacaClient::new(&env, &vaca_id);
+    token::StellarAssetClient::new(&env, &rec_addr).set_admin(&vaca_id);
+
+    let beneficiarios = Vec::from_array(
+        &env,
+        [Beneficiario { direccion: beneficiario, porcentaje_bps: 10000 }],
+    );
+    let ya_paso = env.ledger().timestamp();
+    vaca.inicializar(&admin, &usdc_addr, &rec_addr, &beneficiarios, &1000_0000000, &ya_paso);
+}
+
+#[test]
+fn reparto_correcto_con_tres_beneficiarios() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let admin = Address::generate(&env);
+    let b1 = Address::generate(&env);
+    let b2 = Address::generate(&env);
+    let b3 = Address::generate(&env);
+    let usdc_addr = desplegar_usdc(&env, &admin);
+    let rec_addr = desplegar_rec(&env, &admin);
+    let vaca_id = env.register(Vaca, ());
+    let vaca = VacaClient::new(&env, &vaca_id);
+    token::StellarAssetClient::new(&env, &rec_addr).set_admin(&vaca_id);
+
+    let beneficiarios = Vec::from_array(
+        &env,
+        [
+            Beneficiario { direccion: b1.clone(), porcentaje_bps: 5000 },
+            Beneficiario { direccion: b2.clone(), porcentaje_bps: 3000 },
+            Beneficiario { direccion: b3.clone(), porcentaje_bps: 2000 },
+        ],
+    );
+    let fecha_limite = env.ledger().timestamp() + 3600;
+    vaca.inicializar(&admin, &usdc_addr, &rec_addr, &beneficiarios, &100_0000000, &fecha_limite);
+
+    let aportante = Address::generate(&env);
+    let usdc_admin = token::StellarAssetClient::new(&env, &usdc_addr);
+    usdc_admin.mint(&aportante, &100_0000000);
+    let usdc = token::Client::new(&env, &usdc_addr);
+    usdc.approve(&aportante, &vaca_id, &100_0000000, &(env.ledger().sequence() + 100));
+    vaca.aportar(&aportante, &100_0000000);
+
+    avanzar_tiempo(&env, 3601);
+    vaca.liquidar();
+
+    assert_eq!(usdc.balance(&b1), 50_0000000);
+    assert_eq!(usdc.balance(&b2), 30_0000000);
+    assert_eq!(usdc.balance(&b3), 20_0000000);
+}
